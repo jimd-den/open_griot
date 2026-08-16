@@ -1,0 +1,48 @@
+name: open_griot
+description: "GRIOT — a programmable Unix-feel workspace for piping notes through LLMs."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- Why these five, and nothing more -------------------------------------
+  # Every dependency here earns its place by removing hand-written plumbing
+  # that would otherwise obscure the actual ideas in this app.
+
+  # Keeps "what the screen is showing" in a box that is separate from the
+  # widgets drawing it. Screens become dumb; the box is testable on its own.
+  flutter_bloc: ^9.1.0
+
+  # Lets two objects holding the same information compare as equal. Without it
+  # the app would redraw constantly, believing every value is brand new.
+  equatable: ^2.0.7
+
+  # The single place where the app decides which concrete part fulfils which
+  # promise. Screens ask for a capability; this hands them an implementation.
+  get_it: ^8.0.3
+
+  # Talks HTTP to OpenRouter. Chosen over the bare-bones client for its
+  # timeouts, interceptors and readable error objects.
+  dio: ^5.7.0
+
+  # The disk. Small, synchronous-feeling key/value storage — enough for a
+  # notebook that lives entirely on one device.
+  shared_preferences: ^2.3.3
+
+  # Opens the operating system's own file browser, so a buffer can be filled
+  # from a text file that already exists rather than retyped.
+  file_picker: ^12.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
