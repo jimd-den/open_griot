@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 
 /// A full-width command bar — the app's equivalent of pressing Enter.
@@ -16,7 +16,7 @@ class TtyButton extends StatefulWidget {
     super.key,
     required this.label,
     required this.onPressed,
-    this.accent = GriotPalette.danger,
+    this.accent,
     this.enabled = true,
   });
 
@@ -25,7 +25,13 @@ class TtyButton extends StatefulWidget {
 
   /// Red for pipeline runs, purple for the user's own scripts. The accent is
   /// how the user tells at a glance whose machinery they are about to start.
-  final Color accent;
+  ///
+  /// Left unset, a button reaches for the current scheme's danger colour —
+  /// which used to be the hard-coded default. It cannot be a compile-time
+  /// default any more, because which colour that is now depends on which
+  /// scheme is active, and that is only known once there is a [BuildContext]
+  /// to ask.
+  final Color? accent;
 
   final bool enabled;
 
@@ -38,10 +44,14 @@ class _TtyButtonState extends State<TtyButton> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.scheme;
+
     // A disabled command is not hidden — it stays legible but drained of
     // colour, so the user can see the capability exists and reason about why
     // it is currently out of reach.
-    final accent = widget.enabled ? widget.accent : GriotPalette.inkFaint;
+    final accent = widget.enabled
+        ? (widget.accent ?? scheme.danger)
+        : scheme.inkFaint;
 
     return GestureDetector(
       onTapDown: widget.enabled ? (_) => setState(() => _held = true) : null,
@@ -63,8 +73,8 @@ class _TtyButtonState extends State<TtyButton> {
         alignment: Alignment.center,
         child: Text(
           widget.label,
-          style: GriotType.action.copyWith(
-            color: widget.enabled ? accent : GriotPalette.inkFaint,
+          style: GriotType.action(context).copyWith(
+            color: widget.enabled ? accent : scheme.inkFaint,
           ),
         ),
       ),

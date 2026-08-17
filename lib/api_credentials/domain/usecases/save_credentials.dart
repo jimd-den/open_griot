@@ -18,6 +18,7 @@ final class SaveCredentials
     final cleaned = PipeCredentials(
       apiKey: input.apiKey.trim(),
       modelId: input.modelId.trim(),
+      systemPrompt: input.systemPrompt.trim(),
     );
 
     return _repository.save(cleaned);

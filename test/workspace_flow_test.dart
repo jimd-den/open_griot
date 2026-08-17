@@ -30,15 +30,15 @@ void main() {
 
     expect(find.text('GRIOT'), findsOneWidget);
     expect(find.text('PROGRAMMABLE UNIX WORKSPACE'), findsOneWidget);
-    expect(find.text('INDEX: 00 FOLDERS'), findsOneWidget);
-    expect(find.text('NO FOLDERS.\nPRESS + TO CREATE ONE.'), findsOneWidget);
+    expect(find.text('INDEX: 00 DIRS · 00 BUFFERS'), findsOneWidget);
+    expect(find.text('NOTHING HERE.\nMAKE A DIR OR A BUFFER.'), findsOneWidget);
   });
 
   testWidgets('creates a folder, and the index counts it', (tester) async {
     await tester.pumpWidget(const GriotApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('+'));
+    await tester.tap(find.text('+ NEW DIR'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'voxel core');
@@ -46,10 +46,96 @@ void main() {
     await tester.pumpAndSettle();
 
     // The name was normalised on its way through the use case: upper case,
-    // spaces turned to underscores, slashes added only for display.
-    expect(find.text('/VOXEL_CORE/'), findsOneWidget);
+    // spaces turned to underscores, the trailing slash added only for display.
+    expect(find.text('VOXEL_CORE/'), findsOneWidget);
     expect(find.text('00 BUFFERS'), findsOneWidget);
-    expect(find.text('INDEX: 01 FOLDERS'), findsOneWidget);
+    expect(find.text('INDEX: 01 DIRS · 00 BUFFERS'), findsOneWidget);
+  });
+
+  testWidgets('makes a buffer at home, with no folder to put it in',
+      (tester) async {
+    await tester.pumpWidget(const GriotApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ NEW BUF'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'loose thought');
+    await tester.tap(find.text('CREATE BUFFER'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('loose thought'), findsOneWidget);
+    expect(find.text('INDEX: 00 DIRS · 01 BUFFERS'), findsOneWidget);
+  });
+
+  testWidgets('nests a folder inside a folder', (tester) async {
+    await tester.pumpWidget(const GriotApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ NEW DIR'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'drafts');
+    await tester.tap(find.text('CREATE FOLDER'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('DRAFTS/'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ NEW DIR'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'chapter one');
+    await tester.tap(find.text('CREATE FOLDER'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CHAPTER_ONE/'), findsOneWidget);
+
+    // Two levels down, the path names the whole way there.
+    await tester.tap(find.text('CHAPTER_ONE/'));
+    await tester.pumpAndSettle();
+    // Twice over: the status bar names where you are, and the masthead
+    // repeats it as the heading of what you are looking at.
+    expect(find.text('/DRAFTS/CHAPTER_ONE/'), findsNWidgets(2));
+
+    // And back up the way we came.
+    await tester.tap(find.text('[.. UP]'));
+    await tester.pumpAndSettle();
+    expect(find.text('/DRAFTS/'), findsNWidgets(2));
+  });
+
+  testWidgets('deletes a folder and everything inside it', (tester) async {
+    await tester.pumpWidget(const GriotApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ NEW DIR'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'doomed');
+    await tester.tap(find.text('CREATE FOLDER'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('DOOMED/'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ NEW BUF'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'inside');
+    await tester.tap(find.text('CREATE BUFFER'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('[.. UP]'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('DOOMED/'));
+    await tester.pumpAndSettle();
+
+    // The confirmation counts what is actually about to go.
+    expect(
+      find.text('DELETES /DOOMED/ AND EVERYTHING IN IT: 1 BUFFER.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('DELETE ALL'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DOOMED/'), findsNothing);
+    expect(find.text('INDEX: 00 DIRS · 00 BUFFERS'), findsOneWidget);
   });
 
   testWidgets('walks down into a folder, makes a buffer, and pipes it',
@@ -58,26 +144,26 @@ void main() {
     await tester.pumpAndSettle();
 
     // --- create a folder ---
-    await tester.tap(find.text('+'));
+    await tester.tap(find.text('+ NEW DIR'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'pedagogy');
     await tester.tap(find.text('CREATE FOLDER'));
     await tester.pumpAndSettle();
 
     // --- step into it ---
-    await tester.tap(find.text('/PEDAGOGY/'));
+    await tester.tap(find.text('PEDAGOGY/'));
     await tester.pumpAndSettle();
     expect(find.text('02 / DIRECTORY'), findsOneWidget);
-    expect(find.text('NO BUFFERS.\nPRESS + TO START ONE.'), findsOneWidget);
+    expect(find.text('NOTHING HERE.\nMAKE A DIR OR A BUFFER.'), findsOneWidget);
 
     // --- create a buffer ---
-    await tester.tap(find.text('+'));
+    await tester.tap(find.text('+ NEW BUF'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'spaced repetition');
     await tester.tap(find.text('CREATE BUFFER'));
     await tester.pumpAndSettle();
     expect(find.text('spaced repetition'), findsOneWidget);
-    expect(find.text('INDEX: 01 BUFFERS'), findsOneWidget);
+    expect(find.text('INDEX: 00 DIRS · 01 BUFFERS'), findsOneWidget);
 
     // --- open the workbench ---
     await tester.tap(find.text('spaced repetition'));
@@ -122,6 +208,9 @@ void main() {
     expect(find.text('UNARMED'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'sk-or-v1-test');
+    // The credential screen now also carries a fetched model catalogue above
+    // the button, so it may sit below the fold — scroll it into view first.
+    await tester.ensureVisible(find.text('› SAVE CREDENTIAL'));
     await tester.tap(find.text('› SAVE CREDENTIAL'));
     await tester.pumpAndSettle();
 

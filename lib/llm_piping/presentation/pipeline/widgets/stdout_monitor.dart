@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../terminal_ui/griot_palette.dart';
+import '../../../../terminal_ui/griot_scheme.dart';
 import '../../../../terminal_ui/griot_type.dart';
 import '../../../../terminal_ui/widgets/tty_panel.dart';
 
@@ -26,7 +26,7 @@ class StdoutMonitor extends StatelessWidget {
       child: lines.isEmpty
           ? Text(
               'stdout: idle',
-              style: GriotType.command.copyWith(color: GriotPalette.inkFaint),
+              style: GriotType.command(context).copyWith(color: context.scheme.inkFaint),
             )
           : ListView.builder(
               padding: EdgeInsets.zero,
@@ -40,13 +40,13 @@ class StdoutMonitor extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     line,
-                    style: GriotType.command.copyWith(
+                    style: GriotType.command(context).copyWith(
                       // Failures are prefixed `!!` by the bloc, so the colour
                       // can be chosen here without re-deciding what went
                       // wrong.
                       color: line.startsWith('!!')
-                          ? GriotPalette.danger
-                          : GriotPalette.inkDim,
+                          ? context.scheme.danger
+                          : context.scheme.inkDim,
                     ),
                   ),
                 );

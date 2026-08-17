@@ -10,6 +10,10 @@ import '../../../foundation/failure.dart';
 import '../../../foundation/result.dart';
 import '../../../foundation/use_case.dart';
 import '../../../note_keeping/domain/entities/note.dart';
+import '../../../note_keeping/domain/entities/buffer_link.dart';
+import '../../../note_keeping/domain/usecases/create_note.dart';
+import '../../../note_keeping/domain/usecases/find_note.dart';
+import '../../../note_keeping/domain/usecases/resolve_buffer_links.dart';
 import '../../../note_keeping/domain/usecases/save_note_body.dart';
 import '../../domain/entities/extracted_atom.dart';
 import '../../domain/entities/pipe_spec.dart';
@@ -66,6 +70,15 @@ final class PipelineArtifactRequested extends PipelineEvent {
   const PipelineArtifactRequested();
 }
 
+/// Re-resolve the `[[wiki links]]` in the buffer.
+///
+/// Fired on open and whenever typing settles, on the same pause as the save —
+/// resolving on every keystroke would mean re-reading every buffer in the
+/// workspace to render a link the writer is still halfway through typing.
+final class PipelineLinksResolved extends PipelineEvent {
+  const PipelineLinksResolved();
+}
+
 // ---------------------------------------------------------------------------
 // What this screen can look like
 // ---------------------------------------------------------------------------
@@ -82,6 +95,7 @@ class PipelineState extends Equatable {
     this.stdout = const [],
     this.status = PipelineStatus.idle,
     this.importCount = 0,
+    this.links = const [],
     this.failure,
   });
 
@@ -115,6 +129,13 @@ class PipelineState extends Equatable {
   /// briefly matched.
   final int importCount;
 
+  /// Outgoing `[[...]]` links found in the body, resolved where possible.
+  ///
+  /// Recomputed on a pause in typing rather than held in sync with the text,
+  /// because resolving means reading every buffer in the workspace — cheap
+  /// once a second, absurd once a character.
+  final List<BufferLink> links;
+
   final Failure? failure;
 
   /// The command as it will be shown in the conduit rack. Recomputed from the
@@ -141,6 +162,7 @@ class PipelineState extends Equatable {
     List<String>? stdout,
     PipelineStatus? status,
     int? importCount,
+    List<BufferLink>? links,
     Failure? failure,
   }) =>
       PipelineState(
@@ -152,6 +174,7 @@ class PipelineState extends Equatable {
         stdout: stdout ?? this.stdout,
         status: status ?? this.status,
         importCount: importCount ?? this.importCount,
+        links: links ?? this.links,
         failure: failure,
       );
 
@@ -165,6 +188,7 @@ class PipelineState extends Equatable {
         stdout,
         status,
         importCount,
+        links,
         failure,
       ];
 }
@@ -180,6 +204,9 @@ class PipelineBloc extends Bloc<PipelineEvent, PipelineState> {
     required this.readCredentials,
     required this.runExtraction,
     required this.importArtifact,
+    required this.resolveLinks,
+    required this.findNote,
+    required this.createNote,
   }) : super(PipelineState(note: note, sourceText: note.body)) {
     on<PipelineOpened>(_onOpened);
     on<PipelineStageSelected>(_onStageSelected);
@@ -187,6 +214,7 @@ class PipelineBloc extends Bloc<PipelineEvent, PipelineState> {
     on<PipelineSaveDue>(_onSaveDue);
     on<PipelineRunRequested>(_onRunRequested);
     on<PipelineArtifactRequested>(_onArtifactRequested);
+    on<PipelineLinksResolved>(_onLinksResolved);
   }
 
   // # Why this bloc reaches into another feature
@@ -200,6 +228,26 @@ class PipelineBloc extends Bloc<PipelineEvent, PipelineState> {
   final ReadCredentials readCredentials;
   final RunExtractionPipeline runExtraction;
   final ImportArtifact importArtifact;
+  final ResolveBufferLinks resolveLinks;
+  final FindNote findNote;
+  final CreateNote createNote;
+
+  /// The buffer a resolved link points at, or null if it has since gone.
+  ///
+  /// A query rather than an event: the answer decides whether to navigate, and
+  /// nothing on this screen changes either way.
+  Future<Note?> followLink(String targetId) async =>
+      (await findNote(targetId)).fold(onOk: (note) => note, onErr: (_) => null);
+
+  /// Makes the buffer an unresolved link named, beside the one linking to it.
+  ///
+  /// Same folder as the current buffer — including home, when that is where
+  /// this one lives. A link written while drafting belongs next to the draft.
+  Future<Note?> createLinkedBuffer(String label) async =>
+      (await createNote(
+        CreateNoteInput(folderId: state.note.folderId, title: label),
+      ))
+          .fold(onOk: (note) => note, onErr: (_) => null);
 
   Timer? _saveTimer;
 
@@ -227,6 +275,22 @@ class PipelineBloc extends Bloc<PipelineEvent, PipelineState> {
             state.copyWith(status: PipelineStatus.failure, failure: failure),
       ),
     );
+
+    add(const PipelineLinksResolved());
+  }
+
+  Future<void> _onLinksResolved(
+    PipelineLinksResolved event,
+    Emitter<PipelineState> emit,
+  ) async {
+    final resolved = await resolveLinks(state.sourceText);
+
+    // A link bar that could not be built is not worth an error banner over the
+    // buffer — the prose is unaffected either way, and the bar reappears on
+    // the next pause in typing.
+    if (resolved case Ok(:final value)) {
+      emit(state.copyWith(links: value));
+    }
   }
 
   void _onStageSelected(
@@ -258,6 +322,9 @@ class PipelineBloc extends Bloc<PipelineEvent, PipelineState> {
     _saveTimer = Timer(_typingPause, () {
       if (isClosed) return;
       add(const PipelineSaveDue());
+      // The same pause that is long enough to save is long enough to have
+      // finished typing a link.
+      add(const PipelineLinksResolved());
     });
   }
 

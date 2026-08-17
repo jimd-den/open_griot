@@ -1,6 +1,5 @@
 import '../../domain/entities/note.dart';
 
-/// The on-disk shape of a buffer. See [FolderModel] for why this twin exists.
 class NoteModel {
   const NoteModel({
     required this.id,
@@ -11,18 +10,14 @@ class NoteModel {
   });
 
   final String id;
-  final String folderId;
+  final String? folderId;
   final String title;
   final String body;
-
-  /// Time is stored as a plain count of milliseconds rather than a formatted
-  /// date. Formatted dates carry a language and a timezone with them, and
-  /// both of those can change between the write and the read.
   final int updatedAtMillis;
 
   factory NoteModel.fromJson(Map<String, dynamic> json) => NoteModel(
         id: json['id'] as String,
-        folderId: json['folderId'] as String,
+        folderId: json['folderId'] as String?,
         title: json['title'] as String,
         body: json['body'] as String? ?? '',
         updatedAtMillis: json['updatedAt'] as int? ?? 0,
@@ -43,6 +38,14 @@ class NoteModel {
         'body': body,
         'updatedAt': updatedAtMillis,
       };
+
+  NoteModel copyWith({String? body, int? updatedAtMillis}) => NoteModel(
+        id: id,
+        folderId: folderId,
+        title: title,
+        body: body ?? this.body,
+        updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      );
 
   Note toEntity() => Note(
         id: id,

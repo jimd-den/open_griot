@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 import 'tty_rule.dart';
 
@@ -36,7 +36,7 @@ class TtyStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = live ? GriotPalette.danger : GriotPalette.inkFaint;
+    final accent = live ? context.scheme.danger : context.scheme.inkFaint;
 
     return Column(
       children: [
@@ -47,23 +47,23 @@ class TtyStatusBar extends StatelessWidget {
               // The indicator lamp. Square, because nothing here is round.
               Container(width: 6, height: 6, color: accent),
               const SizedBox(width: 8),
-              Text('GRIOT /', style: GriotType.status),
+              Text('GRIOT /', style: GriotType.status(context)),
               const SizedBox(width: 8),
               Text(
                 location,
-                style: GriotType.status.copyWith(color: GriotPalette.ink),
+                style: GriotType.status(context).copyWith(color: context.scheme.ink),
               ),
               const Spacer(),
-              Text(stateLabel, style: GriotType.status),
+              Text(stateLabel, style: GriotType.status(context)),
               const SizedBox(width: 6),
               Text(
                 stateValue,
-                style: GriotType.status.copyWith(
-                  color: live ? GriotPalette.danger : GriotPalette.ink,
+                style: GriotType.status(context).copyWith(
+                  color: live ? context.scheme.danger : context.scheme.ink,
                 ),
               ),
               const SizedBox(width: 12),
-              Text('TTY 01', style: GriotType.status),
+              Text('TTY 01', style: GriotType.status(context)),
             ],
           ),
         ),

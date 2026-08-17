@@ -16,8 +16,11 @@ Future<void> main() async {
   // Required before touching anything platform-side from outside a widget.
   WidgetsFlutterBinding.ensureInitialized();
 
-  // The phone's own status bar is made to disappear into the app's black, so
-  // the terminal reads as the whole machine rather than a window inside one.
+  // The phone's own status bar is made to disappear into whatever the app's
+  // background currently is. This is only ever a *first guess*: once a
+  // scheme is chosen — including on every later launch that remembers a
+  // non-default one — [GriotApp] keeps this in step with it, because the
+  // system bars are the one surface Flutter's own theme cannot reach.
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

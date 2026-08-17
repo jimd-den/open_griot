@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 import 'tty_button.dart';
 import 'tty_field.dart';
@@ -17,9 +17,16 @@ Future<String?> showTtyPrompt(
   required String title,
   required String hint,
   String confirmLabel = 'CONFIRM',
-  Color accent = GriotPalette.inkBright,
+  Color? accent,
 }) {
   final controller = TextEditingController();
+  final scheme = context.scheme;
+
+  // Resolved once, from the context the caller already has, rather than
+  // inside the dialog's own builder: the dialog's `dialogContext` sits under
+  // the same theme, but asking here keeps the fallback visible next to the
+  // parameter it belongs to.
+  final resolvedAccent = accent ?? scheme.inkBright;
 
   return showDialog<String>(
     context: context,
@@ -36,9 +43,9 @@ Future<String?> showTtyPrompt(
       }
 
       return Dialog(
-        backgroundColor: GriotPalette.surface,
-        shape: const RoundedRectangleBorder(
-          side: BorderSide(color: GriotPalette.rule),
+        backgroundColor: scheme.surface,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: scheme.rule),
           borderRadius: BorderRadius.zero,
         ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -48,7 +55,7 @@ Future<String?> showTtyPrompt(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: GriotType.sectionLabel),
+              Text(title, style: GriotType.sectionLabel(dialogContext)),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -56,27 +63,26 @@ Future<String?> showTtyPrompt(
                   // command line rather than a form input.
                   Text(
                     '> ',
-                    style: GriotType.command.copyWith(
-                      color: GriotPalette.danger,
-                    ),
+                    style: GriotType.command(dialogContext)
+                        .copyWith(color: scheme.danger),
                   ),
                   Expanded(
                     child: TtyField(
                       controller: controller,
                       hint: hint,
                       autofocus: true,
-                      style: GriotType.command,
+                      style: GriotType.command(dialogContext),
                       onSubmitted: (_) => submit(),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              Container(height: 1, color: GriotPalette.rule),
+              Container(height: 1, color: scheme.rule),
               const SizedBox(height: 18),
               TtyButton(
                 label: confirmLabel,
-                accent: accent,
+                accent: resolvedAccent,
                 onPressed: submit,
               ),
             ],

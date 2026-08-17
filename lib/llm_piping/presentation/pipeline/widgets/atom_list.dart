@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../terminal_ui/griot_palette.dart';
+import '../../../../terminal_ui/griot_scheme.dart';
 import '../../../../terminal_ui/griot_type.dart';
 import '../../../domain/entities/extracted_atom.dart';
 
@@ -22,7 +22,7 @@ class AtomList extends StatelessWidget {
     if (atoms.isEmpty) {
       return Text(
         'NO ELEMENTS YET. RUN THE PIPELINE.',
-        style: GriotType.sectionLabel.copyWith(color: GriotPalette.inkFaint),
+        style: GriotType.sectionLabel(context).copyWith(color: context.scheme.inkFaint),
       );
     }
 
@@ -37,18 +37,18 @@ class AtomList extends StatelessWidget {
               children: [
                 Text(
                   '• ',
-                  style: GriotType.command.copyWith(color: GriotPalette.ink),
+                  style: GriotType.command(context).copyWith(color: context.scheme.ink),
                 ),
                 Expanded(
-                  child: Text(atom.label, style: GriotType.command),
+                  child: Text(atom.label, style: GriotType.command(context)),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   '(atom :${atom.tag})',
-                  style: GriotType.entryMeta.copyWith(
+                  style: GriotType.entryMeta(context).copyWith(
                     // Purple marks anything the user's own future scripts will
                     // be able to select on. The tag is the first such handle.
-                    color: GriotPalette.programmable,
+                    color: context.scheme.programmable,
                     letterSpacing: 0.4,
                   ),
                 ),

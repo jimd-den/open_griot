@@ -1,16 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// One buffer: a title and a body of raw text the user wrote or imported.
-///
-/// # Why this is called a buffer everywhere else
-///
-/// In the interface it is a "buffer" because that is what it behaves like —
-/// a working surface you pipe into a program. In the code it stays a `Note`,
-/// because that is the plain word for the thing itself.
-///
-/// Notice what is absent: nothing here knows about OpenRouter, models or
-/// pipes. A note is just text with a name, and it would remain perfectly
-/// meaningful if the LLM half of the app were deleted tomorrow.
+/// A buffer — a named piece of text the writer owns.
 class Note extends Equatable {
   const Note({
     required this.id,
@@ -22,17 +12,17 @@ class Note extends Equatable {
 
   final String id;
 
-  /// Which shelf this buffer sits on.
-  final String folderId;
+  /// The folder holding this buffer, or `null` when it sits at home.
+  ///
+  /// Home is where a thought goes before it has somewhere to belong. Requiring
+  /// a folder first is the reason that used to be impossible.
+  final String? folderId;
 
   final String title;
-
-  /// The raw source text. This is the material the pipeline consumes.
   final String body;
-
-  /// Used to sort the buffer list so the thing you were last working on is
-  /// the thing you see first — the only ordering that needs no explanation.
   final DateTime updatedAt;
+
+  bool get isAtHome => folderId == null;
 
   Note copyWith({String? title, String? body, DateTime? updatedAt}) => Note(
         id: id,

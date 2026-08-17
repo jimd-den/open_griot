@@ -19,6 +19,14 @@ sealed class Failure extends Equatable {
   /// The short uppercase tag shown in the status monitor, e.g. `NET`.
   String get code;
 
+  /// Would trying the exact same thing again plausibly work?
+  ///
+  /// A dropped connection or a slow answer is often a moment's bad luck; a
+  /// rejected key or a malformed reply will fail again identically. This is
+  /// what tells an error banner whether offering RETRY is honest or just
+  /// theatre.
+  bool get isTransient => false;
+
   @override
   List<Object?> get props => [code, message];
 }
@@ -29,6 +37,9 @@ final class NetworkFailure extends Failure {
 
   @override
   String get code => 'NET';
+
+  @override
+  bool get isTransient => true;
 }
 
 /// No key has been entered yet, or the one on file was rejected.
@@ -55,4 +66,17 @@ final class ParseFailure extends Failure {
 
   @override
   String get code => 'PARSE';
+}
+
+/// The other side took too long. Distinct from [NetworkFailure] because the
+/// user's options differ: a timeout is worth retrying as-is, a network error
+/// usually is not.
+final class TimeoutFailure extends Failure {
+  const TimeoutFailure(super.message);
+
+  @override
+  String get code => 'TIME';
+
+  @override
+  bool get isTransient => true;
 }

@@ -1,33 +1,55 @@
 import 'package:equatable/equatable.dart';
 
-/// A named shelf holding buffers, shown on the home index as `/PEDAGOGY/`.
+/// A directory in the workspace.
 ///
-/// # Why folders carry their own count
+/// # Why the root is `null` rather than a folder
 ///
-/// The index screen wants to print `12 BUFFERS` next to each shelf. If the
-/// count were not carried here, drawing one screen would mean opening every
-/// folder to tally its contents — the app doing far more work than the
-/// question deserves.
+/// Home could have been modelled as a real folder that everything else hangs
+/// off. That would make [parentId] non-nullable and the tree uniform — but it
+/// would also mean a row on disk that the writer can never rename, move or
+/// delete, and every query would have to remember not to show it.
 ///
-/// The count is therefore part of what a folder *is* from the app's point of
-/// view, not something to be recomputed on demand.
+/// A null parent says "this lives at home" without inventing an object to say
+/// it about.
 class Folder extends Equatable {
   const Folder({
     required this.id,
+    required this.parentId,
     required this.name,
     required this.bufferCount,
+    required this.folderCount,
   });
 
-  /// A permanent, never-shown handle. Names can be edited; this cannot, which
-  /// is what lets a buffer keep pointing at the right shelf after a rename.
   final String id;
 
-  /// What the user typed, e.g. `PEDAGOGY`. Stored without the slashes — those
-  /// belong to the presentation, not to the data.
+  /// The folder this one sits inside, or `null` when it sits at home.
+  final String? parentId;
+
   final String name;
 
+  /// Buffers directly inside — not counting those in subfolders.
   final int bufferCount;
 
+  /// Subfolders directly inside.
+  final int folderCount;
+
+  bool get isAtHome => parentId == null;
+
+  /// `03 BUFFERS` / `02 DIRS · 03 BUFFERS` — what the row prints on the right.
+  String get contentsLabel {
+    final buffers = '${bufferCount.toString().padLeft(2, '0')} BUFFERS';
+    if (folderCount == 0) return buffers;
+    return '${folderCount.toString().padLeft(2, '0')} DIRS · $buffers';
+  }
+
+  Folder copyWith({String? name, int? bufferCount, int? folderCount}) => Folder(
+        id: id,
+        parentId: parentId,
+        name: name ?? this.name,
+        bufferCount: bufferCount ?? this.bufferCount,
+        folderCount: folderCount ?? this.folderCount,
+      );
+
   @override
-  List<Object?> get props => [id, name, bufferCount];
+  List<Object?> get props => [id, parentId, name, bufferCount, folderCount];
 }

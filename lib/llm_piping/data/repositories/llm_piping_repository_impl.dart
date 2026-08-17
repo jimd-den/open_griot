@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../api_credentials/domain/entities/pipe_credentials.dart';
+import '../../../foundation/dio_failure_translator.dart';
 import '../../../foundation/failure.dart';
 import '../../../foundation/result.dart';
 import '../../domain/entities/extracted_atom.dart';
@@ -24,7 +25,7 @@ class LlmPipingRepositoryImpl implements LlmPipingRepository {
       final reply = await _remote.complete(
         apiKey: credentials.apiKey,
         modelId: credentials.modelId,
-        systemPrompt: AtomTranscript.systemPrompt,
+        systemPrompt: AtomTranscript.systemPrompt(persona: credentials.systemPrompt),
         userPrompt: AtomTranscript.userPromptFor(sourceText),
       );
 
@@ -42,7 +43,7 @@ class LlmPipingRepositoryImpl implements LlmPipingRepository {
 
       return Ok(atoms);
     } on DioException catch (error) {
-      return Err(_translate(error));
+      return Err(translateDioFailure(error));
     } on FormatException catch (error) {
       return Err(ParseFailure(error.message));
     } catch (error) {
@@ -51,40 +52,5 @@ class LlmPipingRepositoryImpl implements LlmPipingRepository {
       // rather than print one red line and let the user try again.
       return Err(NetworkFailure('Pipeline failed unexpectedly ($error).'));
     }
-  }
-
-  /// Turns a transport error into something worth reading.
-  ///
-  /// # Why the status code is interpreted here
-  ///
-  /// `401` means nothing to the person holding the phone, but "your key was
-  /// rejected" tells them exactly which of the app's two settings to go fix.
-  /// Interpretation belongs at the boundary, where the raw signal still
-  /// exists — the screen only ever sees the sentence.
-  Failure _translate(DioException error) {
-    final status = error.response?.statusCode;
-
-    return switch (status) {
-      401 || 403 => const CredentialFailure(
-          'OpenRouter rejected that key. Check it in the key panel.',
-        ),
-      402 => const CredentialFailure(
-          'This OpenRouter account is out of credit.',
-        ),
-      404 => const CredentialFailure(
-          'No such model id. Check the spelling in the key panel.',
-        ),
-      429 => const NetworkFailure(
-          'Rate limited by OpenRouter. Wait a moment and run again.',
-        ),
-      _ when error.type == DioExceptionType.connectionTimeout ||
-              error.type == DioExceptionType.receiveTimeout =>
-        const NetworkFailure('The model took too long to answer.'),
-      _ when error.type == DioExceptionType.connectionError =>
-        const NetworkFailure('No route to OpenRouter. Is the device online?'),
-      _ => NetworkFailure(
-          'Pipeline failed${status == null ? '' : ' ($status)'}.',
-        ),
-    };
   }
 }

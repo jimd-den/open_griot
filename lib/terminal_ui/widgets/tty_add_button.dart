@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 
 /// The solid white square with a black `+`, parked in the bottom corner.
 ///
@@ -26,7 +26,7 @@ class TtyAddButton extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        color: GriotPalette.inkBright,
+        color: context.scheme.inkBright,
         alignment: Alignment.center,
         child: Text(
           '+',
@@ -34,7 +34,7 @@ class TtyAddButton extends StatelessWidget {
             fontFamily: 'monospace',
             fontSize: size * 0.44,
             height: 1,
-            color: GriotPalette.screen,
+            color: context.scheme.screen,
             fontWeight: FontWeight.w300,
           ),
         ),

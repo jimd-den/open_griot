@@ -15,7 +15,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract interface class CredentialsLocalDataSource {
   Future<String?> readApiKey();
   Future<String?> readModelId();
-  Future<void> write({required String apiKey, required String modelId});
+  Future<String?> readSystemPrompt();
+  Future<void> write({
+    required String apiKey,
+    required String modelId,
+    required String systemPrompt,
+  });
 }
 
 class SharedPrefsCredentialsDataSource implements CredentialsLocalDataSource {
@@ -25,6 +30,7 @@ class SharedPrefsCredentialsDataSource implements CredentialsLocalDataSource {
 
   static const String _apiKeyKey = 'griot.credentials.api_key';
   static const String _modelIdKey = 'griot.credentials.model_id';
+  static const String _systemPromptKey = 'griot.credentials.system_prompt';
 
   @override
   Future<String?> readApiKey() async => _prefs.getString(_apiKeyKey);
@@ -33,11 +39,16 @@ class SharedPrefsCredentialsDataSource implements CredentialsLocalDataSource {
   Future<String?> readModelId() async => _prefs.getString(_modelIdKey);
 
   @override
+  Future<String?> readSystemPrompt() async => _prefs.getString(_systemPromptKey);
+
+  @override
   Future<void> write({
     required String apiKey,
     required String modelId,
+    required String systemPrompt,
   }) async {
     await _prefs.setString(_apiKeyKey, apiKey);
     await _prefs.setString(_modelIdKey, modelId);
+    await _prefs.setString(_systemPromptKey, systemPrompt);
   }
 }
