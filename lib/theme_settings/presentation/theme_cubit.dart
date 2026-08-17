@@ -44,13 +44,17 @@ class ThemeState extends Equatable {
     List<TerminalScheme>? presets,
     double? previewHue,
     Failure? failure,
+    // A persistent banner needs to survive every unrelated state change
+    // without every call site remembering to carry it forward — so it does,
+    // by default, and only this flag clears it.
+    bool clearFailure = false,
   }) =>
       ThemeState(
         status: status ?? this.status,
         current: current ?? this.current,
         presets: presets ?? this.presets,
         previewHue: previewHue ?? this.previewHue,
-        failure: failure,
+        failure: clearFailure ? null : (failure ?? this.failure),
       );
 
   @override
@@ -114,6 +118,7 @@ class ThemeCubit extends Cubit<ThemeState> {
           // hue of its own, so the slider is left wherever it last stood —
           // ready to be dragged from there rather than snapping to zero.
           previewHue: scheme.seedHue ?? state.previewHue,
+          clearFailure: true,
         ),
         onErr: (failure) => state.copyWith(
           status: ThemeStatus.failure,
@@ -128,7 +133,7 @@ class ThemeCubit extends Cubit<ThemeState> {
   /// this same frame; the flip is what [GriotScheme.lerp] describes as
   /// deliberately un-animated.
   void selectPreset(TerminalScheme preset) {
-    emit(state.copyWith(current: preset));
+    emit(state.copyWith(current: preset, clearFailure: true));
     _persist(preset);
   }
 
@@ -141,7 +146,7 @@ class ThemeCubit extends Cubit<ThemeState> {
 
     result.fold(
       onOk: (generated) {
-        emit(state.copyWith(current: generated, previewHue: hue));
+        emit(state.copyWith(current: generated, previewHue: hue, clearFailure: true));
 
         _saveTimer?.cancel();
         _saveTimer = Timer(_saveDelay, () => _persist(generated));
@@ -152,6 +157,9 @@ class ThemeCubit extends Cubit<ThemeState> {
       },
     );
   }
+
+  /// Clears the error banner without touching anything it was reporting on.
+  void dismissError() => emit(state.copyWith(clearFailure: true));
 
   Future<void> _persist(TerminalScheme scheme) async {
     final result = await saveSelectedScheme(scheme);

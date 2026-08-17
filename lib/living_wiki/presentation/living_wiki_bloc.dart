@@ -104,6 +104,12 @@ final class MainframeKillRequested extends LivingWikiEvent {
   const MainframeKillRequested();
 }
 
+/// Clears the error banner without touching anything it was reporting on —
+/// dismissing "no key yet" does not pretend a key appeared.
+final class FailureDismissed extends LivingWikiEvent {
+  const FailureDismissed();
+}
+
 enum LivingWikiTab { article, history }
 
 enum LivingWikiStatus { initial, loading, ready, failure }
@@ -156,6 +162,10 @@ class LivingWikiState extends Equatable {
     String? inspectedLabel,
     WikiEntity? inspectedEntity,
     Failure? failure,
+    // A persistent banner needs a way to survive every unrelated state
+    // change without every call site having to remember to carry it
+    // forward — so it does, by default, and only this flag clears it.
+    bool clearFailure = false,
   }) =>
       LivingWikiState(
         status: status ?? this.status,
@@ -168,7 +178,7 @@ class LivingWikiState extends Equatable {
         inspectorStatus: inspectorStatus ?? this.inspectorStatus,
         inspectedLabel: inspectedLabel,
         inspectedEntity: inspectedEntity,
-        failure: failure,
+        failure: clearFailure ? null : (failure ?? this.failure),
       );
 
   @override
@@ -216,6 +226,7 @@ class LivingWikiBloc extends Bloc<LivingWikiEvent, LivingWikiState> {
     on<InspectorClosed>(_onInspectorClosed);
     on<MainframeAsked>(_onMainframeAsked);
     on<MainframeKillRequested>(_onMainframeKillRequested);
+    on<FailureDismissed>(_onFailureDismissed);
   }
 
   final ListWikiEntries listWikiEntries;
@@ -403,6 +414,13 @@ class LivingWikiBloc extends Bloc<LivingWikiEvent, LivingWikiState> {
     Emitter<LivingWikiState> emit,
   ) {
     _activeRun?.kill();
+  }
+
+  void _onFailureDismissed(
+    FailureDismissed event,
+    Emitter<LivingWikiState> emit,
+  ) {
+    emit(state.copyWith(clearFailure: true));
   }
 
   void _applyEntrySave(Result<WikiEntry> result, Emitter<LivingWikiState> emit) {

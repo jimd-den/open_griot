@@ -93,6 +93,11 @@ final class RulesSheetToggled extends ThinktankEvent {
   const RulesSheetToggled();
 }
 
+/// Clears the error banner without touching anything it was reporting on.
+final class FailureDismissed extends ThinktankEvent {
+  const FailureDismissed();
+}
+
 enum ThinktankStatus { initial, loading, ready, failure }
 
 class ThinktankState extends Equatable {
@@ -126,13 +131,17 @@ class ThinktankState extends Equatable {
     DebateChain? activeChain,
     bool? rulesVisible,
     Failure? failure,
+    // A persistent banner needs to survive every unrelated state change
+    // without every call site remembering to carry it forward — so it does,
+    // by default, and only this flag clears it.
+    bool clearFailure = false,
   }) =>
       ThinktankState(
         status: status ?? this.status,
         agents: agents ?? this.agents,
         activeChain: activeChain ?? this.activeChain,
         rulesVisible: rulesVisible ?? this.rulesVisible,
-        failure: failure,
+        failure: clearFailure ? null : (failure ?? this.failure),
       );
 
   @override
@@ -168,6 +177,7 @@ class ThinktankBloc extends Bloc<ThinktankEvent, ThinktankState> {
     on<ChainRetryRequested>(_onChainRetryRequested);
     on<TurnSkipRequested>(_onTurnSkipRequested);
     on<RulesSheetToggled>(_onRulesSheetToggled);
+    on<FailureDismissed>(_onFailureDismissed);
   }
 
   final ListAgents listAgents;
@@ -195,7 +205,11 @@ class ThinktankBloc extends Bloc<ThinktankEvent, ThinktankState> {
       case Err(:final failure):
         emit(_fail(failure));
       case Ok(:final value):
-        emit(state.copyWith(status: ThinktankStatus.ready, agents: value));
+        emit(state.copyWith(
+          status: ThinktankStatus.ready,
+          agents: value,
+          clearFailure: true,
+        ));
     }
   }
 
@@ -215,7 +229,11 @@ class ThinktankBloc extends Bloc<ThinktankEvent, ThinktankState> {
       case Err(:final failure):
         emit(_fail(failure));
       case Ok(:final value):
-        emit(state.copyWith(status: ThinktankStatus.ready, agents: value));
+        emit(state.copyWith(
+          status: ThinktankStatus.ready,
+          agents: value,
+          clearFailure: true,
+        ));
     }
   }
 
@@ -328,6 +346,13 @@ class ThinktankBloc extends Bloc<ThinktankEvent, ThinktankState> {
     emit(state.copyWith(rulesVisible: !state.rulesVisible));
   }
 
+  void _onFailureDismissed(
+    FailureDismissed event,
+    Emitter<ThinktankState> emit,
+  ) {
+    emit(state.copyWith(clearFailure: true));
+  }
+
   Future<void> _run(DebateChainInput input, Emitter<ThinktankState> emit) async {
     final started = runDebateChain.start(input);
     switch (started) {
@@ -336,6 +361,10 @@ class ThinktankBloc extends Bloc<ThinktankEvent, ThinktankState> {
       case Ok(:final value):
         _lastInput = input;
         _activeRun = value;
+        // A confirmed new chain supersedes whatever error was showing —
+        // later turn-by-turn updates then preserve it by default, so a
+        // mid-turn failure still stays visible through to the next chain.
+        emit(state.copyWith(clearFailure: true));
         await emit.forEach<DebateChain>(
           value.updates,
           onData: (chain) => state.copyWith(

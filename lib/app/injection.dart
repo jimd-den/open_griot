@@ -3,8 +3,12 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api_credentials/data/datasources/credentials_local_data_source.dart';
+import '../api_credentials/data/datasources/model_catalog_remote_data_source.dart';
 import '../api_credentials/data/repositories/credentials_repository_impl.dart';
+import '../api_credentials/data/repositories/model_catalog_repository_impl.dart';
 import '../api_credentials/domain/repositories/credentials_repository.dart';
+import '../api_credentials/domain/repositories/model_catalog_repository.dart';
+import '../api_credentials/domain/usecases/list_available_models.dart';
 import '../api_credentials/domain/usecases/read_credentials.dart';
 import '../api_credentials/domain/usecases/save_credentials.dart';
 import '../artifact_import/data/datasources/file_picker_artifact_data_source.dart';
@@ -141,6 +145,9 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<LivingWikiLocalDataSource>(
     () => SharedPrefsLivingWikiDataSource(sl()),
   );
+  sl.registerLazySingleton<ModelCatalogRemoteDataSource>(
+    () => DioModelCatalogDataSource(sl()),
+  );
 
   // --- The promises, fulfilled ----------------------------------------------
   // This is the moment each abstract capability is bound to one concrete
@@ -180,6 +187,9 @@ Future<void> configureDependencies() async {
   );
   sl.registerLazySingleton<EntityOracle>(
     () => EntityOracleImpl(sl()),
+  );
+  sl.registerLazySingleton<ModelCatalogRepository>(
+    () => ModelCatalogRepositoryImpl(sl()),
   );
 
   // The no-ghostwriting rule, read and evaluated by the app itself. Registered
@@ -221,6 +231,7 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton(() => DeleteFolder(sl(), sl()));
   sl.registerLazySingleton(() => ReadCredentials(sl()));
   sl.registerLazySingleton(() => SaveCredentials(sl()));
+  sl.registerLazySingleton(() => ListAvailableModels(sl()));
   sl.registerLazySingleton(() => RunExtractionPipeline(sl()));
   sl.registerLazySingleton(() => ImportArtifact(sl()));
   sl.registerLazySingleton(() => const ListPresetSchemes());

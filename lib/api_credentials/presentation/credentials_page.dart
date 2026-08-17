@@ -4,14 +4,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../terminal_ui/griot_scheme.dart';
 import '../../terminal_ui/griot_theme.dart';
 import '../../terminal_ui/griot_type.dart';
+import '../../terminal_ui/widgets/error_banner.dart';
 import '../../terminal_ui/widgets/tty_button.dart';
 import '../../terminal_ui/widgets/tty_field.dart';
 import '../../terminal_ui/widgets/tty_panel.dart';
 import '../../terminal_ui/widgets/tty_section_label.dart';
 import '../../terminal_ui/widgets/tty_status_bar.dart';
 import 'credentials_cubit.dart';
+import 'widgets/model_picker.dart';
 
-/// Where the user pastes their OpenRouter key and names a model.
+/// Where the user pastes their OpenRouter key and picks a model.
 class CredentialsPage extends StatefulWidget {
   const CredentialsPage({super.key});
 
@@ -33,10 +35,26 @@ class _CredentialsPageState extends State<CredentialsPage> {
   bool _seeded = false;
 
   @override
+  void initState() {
+    super.initState();
+    // The catalogue is public and cheap, and "recent" only means something
+    // if it is actually current — so this refreshes it on every visit
+    // rather than trusting whatever was fetched last time.
+    context.read<CredentialsCubit>().loadModels();
+  }
+
+  @override
   void dispose() {
     _apiKey.dispose();
     _modelId.dispose();
     super.dispose();
+  }
+
+  void _save() {
+    context.read<CredentialsCubit>().save(
+          apiKey: _apiKey.text,
+          modelId: _modelId.text,
+        );
   }
 
   @override
@@ -44,13 +62,21 @@ class _CredentialsPageState extends State<CredentialsPage> {
     return Scaffold(
       body: SafeArea(
         child: BlocConsumer<CredentialsCubit, CredentialsState>(
+          // Edge-triggered on purpose: `status` now belongs to a cubit shared
+          // across the whole app, so it can already read `saved` the moment
+          // this screen mounts — from a save made the last time it was open.
+          // Without the `previous` half of this check, the very next
+          // unrelated emission (the model catalogue finishing its fetch)
+          // would read `saved` as still true and pop a screen the user just
+          // opened.
+          listenWhen: (previous, current) =>
+              current.status == CredentialsStatus.saved &&
+              previous.status != CredentialsStatus.saved,
           listener: (context, state) {
-            if (state.status == CredentialsStatus.saved) {
-              // Saving is the only reason to be on this screen, so completing
-              // it means leaving. Anything else would strand the user on a
-              // finished form.
-              Navigator.of(context).pop();
-            }
+            // Saving is the only reason to be on this screen, so completing
+            // it means leaving. Anything else would strand the user on a
+            // finished form.
+            Navigator.of(context).pop();
           },
           builder: (context, state) {
             if (!_seeded && state.status != CredentialsStatus.loading) {
@@ -82,6 +108,21 @@ class _CredentialsPageState extends State<CredentialsPage> {
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
 
+                        if (state.failure != null)
+                          ErrorBanner(
+                            failure: state.failure!,
+                            onDismiss: () =>
+                                context.read<CredentialsCubit>().dismissError(),
+                          ),
+                        if (state.modelsFailure != null)
+                          ErrorBanner(
+                            failure: state.modelsFailure!,
+                            onDismiss: () =>
+                                context.read<CredentialsCubit>().dismissModelsError(),
+                            onRetry: () =>
+                                context.read<CredentialsCubit>().loadModels(),
+                          ),
+
                         const _FieldLabel('API KEY'),
                         TtyPanel(
                           child: TtyField(
@@ -105,34 +146,27 @@ class _CredentialsPageState extends State<CredentialsPage> {
                         ),
                         const SizedBox(height: GriotTheme.gapTight),
                         Text(
-                          // Free text rather than a picker, because
-                          // OpenRouter's catalogue changes weekly and a list
-                          // baked into the app would be wrong within a month.
-                          'ANY MODEL ID FROM OPENROUTER.AI/MODELS',
+                          'PICK FROM THE CATALOGUE BELOW, OR TYPE ANY MODEL '
+                          'ID FROM OPENROUTER.AI/MODELS',
                           style: GriotType.sectionLabel(context)
                               .copyWith(color: context.scheme.inkFaint),
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
 
+                        ModelPicker(
+                          state: state,
+                          selectedId: _modelId.text,
+                          onSelected: (id) => setState(() => _modelId.text = id),
+                          onRefresh: () =>
+                              context.read<CredentialsCubit>().loadModels(),
+                        ),
+                        const SizedBox(height: GriotTheme.gap),
+
                         TtyButton(
                           label: '› SAVE CREDENTIAL',
                           accent: context.scheme.programmable,
-                          onPressed: () =>
-                              context.read<CredentialsCubit>().save(
-                                    apiKey: _apiKey.text,
-                                    modelId: _modelId.text,
-                                  ),
+                          onPressed: _save,
                         ),
-
-                        if (state.failure != null) ...[
-                          const SizedBox(height: GriotTheme.gap),
-                          Text(
-                            '!! ${state.failure!.code}: '
-                            '${state.failure!.message}',
-                            style: GriotType.command(context)
-                                .copyWith(color: context.scheme.danger),
-                          ),
-                        ],
 
                         const SizedBox(height: GriotTheme.gapWide),
                         Text(

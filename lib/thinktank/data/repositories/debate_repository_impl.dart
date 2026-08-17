@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../foundation/dio_failure_translator.dart';
 import '../../../foundation/failure.dart';
 import '../../../foundation/result.dart';
 import '../../../llm_piping/data/datasources/openrouter_remote_data_source.dart';
@@ -24,7 +25,10 @@ class DebateRepositoryImpl implements DebateRepository {
       final reply = await _remote.complete(
         apiKey: brief.credentials.apiKey,
         modelId: brief.credentials.modelId,
-        systemPrompt: RosterTranscript.systemPrompt(brief.credentials.modelId),
+        systemPrompt: RosterTranscript.systemPrompt(
+          brief.credentials.modelId,
+          persona: brief.credentials.systemPrompt,
+        ),
         userPrompt: RosterTranscript.userPrompt(brief.description),
       );
 
@@ -54,7 +58,11 @@ class DebateRepositoryImpl implements DebateRepository {
         // The agent's own model, not the workspace default — a roster whose
         // members all think alike is not a panel.
         modelId: brief.agent.model,
-        systemPrompt: DebateTranscript.systemPrompt(brief.agent, _policy),
+        systemPrompt: DebateTranscript.systemPrompt(
+          brief.agent,
+          _policy,
+          persona: brief.credentials.systemPrompt,
+        ),
         userPrompt: DebateTranscript.userPrompt(
           query: brief.query,
           pins: brief.pins,
@@ -85,36 +93,4 @@ class DebateRepositoryImpl implements DebateRepository {
       return Err(NetworkFailure('The turn failed unexpectedly ($error).'));
     }
   }
-}
-
-/// Shared by both calls, and deliberately verbatim about server errors: the
-/// SRD forbids inventing a friendlier message than the gateway actually gave.
-Failure translateDioFailure(DioException error) {
-  if (error.type == DioExceptionType.cancel) {
-    return const NetworkFailure('Chain killed.');
-  }
-  if (error.type == DioExceptionType.connectionTimeout ||
-      error.type == DioExceptionType.receiveTimeout ||
-      error.type == DioExceptionType.sendTimeout) {
-    return const TimeoutFailure('The agent took too long to answer.');
-  }
-  if (error.type == DioExceptionType.connectionError) {
-    return const NetworkFailure('stderr: no uplink');
-  }
-
-  final status = error.response?.statusCode;
-  return switch (status) {
-    401 || 403 => const CredentialFailure(
-        'OpenRouter rejected that key. Check it in the key panel.',
-      ),
-    402 => const CredentialFailure('This OpenRouter account is out of credit.'),
-    404 => const CredentialFailure(
-        'No such model id. Check the agent\'s model field.',
-      ),
-    429 => const NetworkFailure('Rate limited by OpenRouter. Wait and retry.'),
-    _ => NetworkFailure(
-        'Turn failed${status == null ? '' : ' ($status)'}: '
-        '${error.response?.data ?? error.message ?? 'no detail'}',
-      ),
-  };
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../foundation/persona_prompt.dart';
 import '../../domain/entities/extracted_atom.dart';
 
 /// Turns whatever the model actually said into a list of atoms.
@@ -15,10 +16,16 @@ import '../../domain/entities/extracted_atom.dart';
 /// so this class does the small amount of digging required and only gives up
 /// when there is genuinely nothing usable.
 abstract final class AtomTranscript {
-  /// The instruction sent as the system message. It lives beside the parser
-  /// on purpose: the prompt and the parser are two halves of one agreement
-  /// about format, and they must be changed together.
-  static const String systemPrompt = '''
+  /// The instruction sent as the system message. The format contract below
+  /// lives beside the parser on purpose: the prompt and the parser are two
+  /// halves of one agreement about format, and they must be changed
+  /// together. [persona] — the user's own default prompt from Settings —
+  /// goes in front of it, and can shape voice, but can never remove it: a
+  /// buffer that returns unparseable prose helps nobody.
+  static String systemPrompt({String persona = ''}) =>
+      '${personaBlock(persona)}$_formatContract';
+
+  static const String _formatContract = '''
 You extract atomic concepts from source notes.
 Reply with ONLY a JSON array, no prose, no code fences.
 Each element: {"label": "<3-6 word concept name>", "tag": "<one lowercase word>"}

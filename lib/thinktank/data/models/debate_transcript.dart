@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../foundation/persona_prompt.dart';
 import '../../domain/entities/agent.dart';
 import '../../domain/entities/debate_turn.dart';
 import '../../domain/policy/debate_action.dart';
@@ -18,8 +19,18 @@ abstract final class DebateTranscript {
   static const int _manuscriptCharCap = 2000;
   static const int _priorTurnCharCap = 900;
 
-  static String systemPrompt(Agent agent, DebatePolicy policy) => '''
-${agent.prompt.trim()}
+  /// [persona] is the user's shared default prompt from Settings, laid down
+  /// before this particular agent's own — a baseline voice the whole roster
+  /// speaks with, under whatever makes each agent distinct. The house rules
+  /// and the JSON contract after it are never something either one can edit
+  /// away.
+  static String systemPrompt(
+    Agent agent,
+    DebatePolicy policy, {
+    String persona = '',
+  }) =>
+      '''
+${personaBlock(persona)}${agent.prompt.trim()}
 
 --- HOUSE RULES (GRIOT thinktank) ---
 You are ${agent.name}, one voice on a panel. You are NOT a ghostwriter.

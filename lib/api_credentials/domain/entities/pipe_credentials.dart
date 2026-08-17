@@ -9,7 +9,11 @@ import 'package:equatable/equatable.dart';
 /// means there is exactly one question to ask — "are we configured?" — rather
 /// than two half-answers to reconcile at every call site.
 class PipeCredentials extends Equatable {
-  const PipeCredentials({required this.apiKey, required this.modelId});
+  const PipeCredentials({
+    required this.apiKey,
+    required this.modelId,
+    this.systemPrompt = '',
+  });
 
   /// The secret from openrouter.ai. It never leaves this device except in the
   /// header of a request to OpenRouter itself.
@@ -20,6 +24,14 @@ class PipeCredentials extends Equatable {
   /// list, because OpenRouter's catalogue changes far faster than this app
   /// will be updated.
   final String modelId;
+
+  /// The user's own default voice, laid in front of every feature's own
+  /// system prompt — see `foundation/persona_prompt.dart`. Empty means no
+  /// override: every feature reads exactly as it did before this existed.
+  /// Never a replacement for a feature's format contract or the thinktank's
+  /// no-ghostwriting policy — those are never something this field can
+  /// remove, only something it can stand in front of.
+  final String systemPrompt;
 
   /// The one question the rest of the app asks. Anything else — is the key
   /// well-formed, will the model accept it — can only truly be answered by
@@ -38,12 +50,17 @@ class PipeCredentials extends Equatable {
   static const PipeCredentials empty =
       PipeCredentials(apiKey: '', modelId: 'google/gemini-2.0-flash-001');
 
-  PipeCredentials copyWith({String? apiKey, String? modelId}) =>
+  PipeCredentials copyWith({
+    String? apiKey,
+    String? modelId,
+    String? systemPrompt,
+  }) =>
       PipeCredentials(
         apiKey: apiKey ?? this.apiKey,
         modelId: modelId ?? this.modelId,
+        systemPrompt: systemPrompt ?? this.systemPrompt,
       );
 
   @override
-  List<Object?> get props => [apiKey, modelId];
+  List<Object?> get props => [apiKey, modelId, systemPrompt];
 }

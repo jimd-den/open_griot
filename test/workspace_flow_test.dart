@@ -208,6 +208,9 @@ void main() {
     expect(find.text('UNARMED'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, 'sk-or-v1-test');
+    // The credential screen now also carries a fetched model catalogue above
+    // the button, so it may sit below the fold — scroll it into view first.
+    await tester.ensureVisible(find.text('› SAVE CREDENTIAL'));
     await tester.tap(find.text('› SAVE CREDENTIAL'));
     await tester.pumpAndSettle();
 

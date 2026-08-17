@@ -1,12 +1,17 @@
 import 'dart:convert';
 
+import '../../../foundation/persona_prompt.dart';
 import '../../domain/entities/agent.dart';
 import '../../domain/repositories/debate_repository.dart';
 
 /// Turns a sentence about a panel into agents.
 abstract final class RosterTranscript {
-  static String systemPrompt(String defaultModel) => '''
-You assemble panels of AI agents for a debate console.
+  /// [persona] is the user's own default system prompt from Settings, when
+  /// they have set one. It is prepended as voice and style — the JSON
+  /// contract below it is never negotiable, because a roster that cannot be
+  /// parsed is a roster of nobody.
+  static String systemPrompt(String defaultModel, {String persona = ''}) => '''
+${personaBlock(persona)}You assemble panels of AI agents for a debate console.
 
 The user describes a panel in plain English. Return a roster as JSON and
 nothing else:

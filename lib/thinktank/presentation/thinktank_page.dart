@@ -3,18 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../terminal_ui/griot_scheme.dart';
 import '../../terminal_ui/griot_theme.dart';
-import '../../terminal_ui/widgets/tty_confirm.dart';
+import '../../terminal_ui/griot_type.dart';
+import '../../terminal_ui/widgets/error_banner.dart';
 import '../../terminal_ui/widgets/tty_status_bar.dart';
-import '../domain/entities/agent.dart';
 import 'thinktank_bloc.dart';
-import 'widgets/agent_editor_sheet.dart';
-import 'widgets/agent_roster_shelf.dart';
 import 'widgets/debate_room.dart';
 import 'widgets/rules_sheet.dart';
 
-/// The thinktank console: a jazz ensemble, not a chat room. Agents are
-/// assembled above, and speak — one after another, each hearing the one
-/// before it — below.
+/// The thinktank console: a jazz ensemble, not a chat room. Agents speak —
+/// one after another, each hearing the one before it. The roster itself is
+/// configured in Settings now, not here — this screen is only ever the
+/// debate room and the policy it runs under.
 class ThinktankPage extends StatelessWidget {
   const ThinktankPage({super.key});
 
@@ -24,15 +23,7 @@ class ThinktankPage extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: BlocConsumer<ThinktankBloc, ThinktankState>(
-          listenWhen: (previous, current) => current.failure != previous.failure,
-          listener: (context, state) {
-            final failure = state.failure;
-            if (failure == null) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${failure.code}: ${failure.message}')),
-            );
-          },
+        child: BlocBuilder<ThinktankBloc, ThinktankState>(
           builder: (context, state) {
             final bloc = context.read<ThinktankBloc>();
 
@@ -50,25 +41,22 @@ class ThinktankPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AgentRosterShelf(
-                          agents: state.agents,
-                          busy: state.status == ThinktankStatus.loading,
-                          onGenerate: (description) =>
-                              bloc.add(RosterGenerateRequested(description)),
-                          onAdd: () => _openEditor(context, bloc, null),
-                          onEdit: (agent) => _openEditor(context, bloc, agent),
-                          onRemove: (agent) async {
-                            final confirmed = await showTtyConfirm(
-                              context,
-                              title: 'REMOVE AGENT',
-                              detail: 'REMOVES ${agent.name} FROM THE ROSTER',
-                            );
-                            if (confirmed) {
-                              bloc.add(AgentRemoveRequested(agent.id));
-                            }
-                          },
-                        ),
-                        const SizedBox(height: GriotTheme.gap),
+                        if (state.failure != null)
+                          ErrorBanner(
+                            failure: state.failure!,
+                            onDismiss: () =>
+                                bloc.add(const FailureDismissed()),
+                          ),
+                        if (state.agents.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: GriotTheme.gap),
+                            child: Text(
+                              'No agents yet. Assemble a panel in '
+                              'SETTINGS ▸ AGENT ROSTER.',
+                              style: GriotType.command(context)
+                                  .copyWith(color: scheme.inkFaint),
+                            ),
+                          ),
                         Expanded(
                           child: DebateRoom(
                             chain: state.activeChain,
@@ -108,24 +96,6 @@ class ThinktankPage extends StatelessWidget {
             );
           },
         ),
-      ),
-    );
-  }
-
-  Future<void> _openEditor(
-    BuildContext context,
-    ThinktankBloc bloc,
-    Agent? agent,
-  ) async {
-    final result = await showAgentEditorSheet(context, agent: agent);
-    if (result == null) return;
-    bloc.add(
-      AgentSaveRequested(
-        id: agent?.id,
-        name: result.name,
-        model: result.model,
-        prompt: result.prompt,
-        role: result.role,
       ),
     );
   }

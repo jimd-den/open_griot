@@ -1,14 +1,15 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../../../foundation/persona_prompt.dart';
 import '../../domain/entities/wiki_entity.dart';
 
 /// The wire format for generating one entity's dossier on first tap.
 abstract final class EntityTranscript {
   static const int _contextCharCap = 1600;
 
-  static String systemPrompt() => '''
-You write one dossier entry for a wiki, grounded in the passage the reader
+  static String systemPrompt({String persona = ''}) => '''
+${personaBlock(persona)}You write one dossier entry for a wiki, grounded in the passage the reader
 just tapped a link inside. Return JSON and nothing else:
 
 {"category": "PERSON | PLACE | OBJECT | CONCEPT | EVENT",

@@ -5,6 +5,7 @@ import '../../app/griot_routes.dart';
 import '../../terminal_ui/griot_scheme.dart';
 import '../../terminal_ui/griot_theme.dart';
 import '../../terminal_ui/griot_type.dart';
+import '../../terminal_ui/widgets/error_banner.dart';
 import '../../terminal_ui/widgets/tty_section_label.dart';
 import '../../terminal_ui/widgets/tty_status_bar.dart';
 import '../../terminal_ui/widgets/tty_tab_bar.dart';
@@ -25,15 +26,7 @@ class LivingWikiPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: BlocConsumer<LivingWikiBloc, LivingWikiState>(
-          listenWhen: (previous, current) => current.failure != previous.failure,
-          listener: (context, state) {
-            final failure = state.failure;
-            if (failure == null) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${failure.code}: ${failure.message}')),
-            );
-          },
+        child: BlocBuilder<LivingWikiBloc, LivingWikiState>(
           builder: (context, state) {
             final bloc = context.read<LivingWikiBloc>();
 
@@ -61,6 +54,19 @@ class LivingWikiPage extends StatelessWidget {
                   onSelected: (index) =>
                       bloc.add(TabSelected(LivingWikiTab.values[index])),
                 ),
+                if (state.failure != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      GriotTheme.gutter,
+                      GriotTheme.gapTight,
+                      GriotTheme.gutter,
+                      0,
+                    ),
+                    child: ErrorBanner(
+                      failure: state.failure!,
+                      onDismiss: () => bloc.add(const FailureDismissed()),
+                    ),
+                  ),
                 Expanded(
                   child: state.tab == LivingWikiTab.article
                       ? _ArticleView(state: state, bloc: bloc)

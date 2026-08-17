@@ -1,11 +1,10 @@
 import 'package:dio/dio.dart';
 
 import '../../../api_credentials/domain/entities/pipe_credentials.dart';
+import '../../../foundation/dio_failure_translator.dart';
 import '../../../foundation/failure.dart';
 import '../../../foundation/result.dart';
 import '../../../llm_piping/data/datasources/openrouter_remote_data_source.dart';
-import '../../../thinktank/data/repositories/debate_repository_impl.dart'
-    show translateDioFailure;
 import '../../domain/entities/wiki_entity.dart';
 import '../../domain/repositories/entity_oracle.dart';
 import '../models/entity_transcript.dart';
@@ -25,7 +24,7 @@ class EntityOracleImpl implements EntityOracle {
       final reply = await _remote.complete(
         apiKey: credentials.apiKey,
         modelId: credentials.modelId,
-        systemPrompt: EntityTranscript.systemPrompt(),
+        systemPrompt: EntityTranscript.systemPrompt(persona: credentials.systemPrompt),
         userPrompt: EntityTranscript.userPrompt(label: label, context: context),
       );
       return Ok(EntityTranscript.parse(reply, label: label));

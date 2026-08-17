@@ -14,6 +14,7 @@ class CredentialsRepositoryImpl implements CredentialsRepository {
     try {
       final key = await _local.readApiKey();
       final model = await _local.readModelId();
+      final systemPrompt = await _local.readSystemPrompt();
 
       return Ok(
         PipeCredentials(
@@ -24,6 +25,7 @@ class CredentialsRepositoryImpl implements CredentialsRepository {
           modelId: (model == null || model.isEmpty)
               ? PipeCredentials.empty.modelId
               : model,
+          systemPrompt: systemPrompt ?? '',
         ),
       );
     } catch (error) {
@@ -37,6 +39,7 @@ class CredentialsRepositoryImpl implements CredentialsRepository {
       await _local.write(
         apiKey: credentials.apiKey,
         modelId: credentials.modelId,
+        systemPrompt: credentials.systemPrompt,
       );
       return Ok(credentials);
     } catch (error) {

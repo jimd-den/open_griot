@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../api_credentials/presentation/credentials_cubit.dart';
 import '../api_credentials/presentation/credentials_page.dart';
 import '../living_wiki/presentation/living_wiki_bloc.dart';
 import '../living_wiki/presentation/living_wiki_page.dart';
@@ -14,7 +13,6 @@ import '../note_keeping/presentation/workspace/workspace_page.dart';
 import '../story_forge/presentation/story_forge_bloc.dart';
 import '../story_forge/presentation/story_forge_page.dart';
 import '../theme_settings/presentation/settings_page.dart';
-import '../thinktank/presentation/thinktank_bloc.dart';
 import '../thinktank/presentation/thinktank_page.dart';
 import 'injection.dart';
 
@@ -58,22 +56,14 @@ abstract final class GriotRoutes {
 
   /// The thinktank console, pushed on top of whatever asked for it — the
   /// living wiki's dock, or anywhere else a debate is worth starting.
+  ///
+  /// No [BlocProvider] here: [ThinktankBloc] is provided once, above the
+  /// whole app, the same reason the roster section in Settings needs none
+  /// either — they are two views onto the one roster and the one running
+  /// chain, not two independent copies of them.
   static Future<void> openThinktank(BuildContext context) =>
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BlocProvider(
-            create: (_) => ThinktankBloc(
-              listAgents: sl(),
-              saveAgent: sl(),
-              removeAgent: sl(),
-              generateRoster: sl(),
-              runDebateChain: sl(),
-              readCredentials: sl(),
-              policy: sl(),
-            )..add(const ThinktankOpened()),
-            child: const ThinktankPage(),
-          ),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const ThinktankPage()),
       );
 
   /// Descends into [folder], carrying the path that led there.
@@ -161,17 +151,12 @@ abstract final class GriotRoutes {
         ),
       );
 
+  /// No [BlocProvider] here either: [CredentialsCubit] is provided once,
+  /// above the whole app, so a key saved here is immediately what Settings'
+  /// system-prompt section sees too.
   static Future<void> openCredentials(BuildContext context) =>
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BlocProvider(
-            create: (_) => CredentialsCubit(
-              readCredentials: sl(),
-              saveCredentials: sl(),
-            )..load(),
-            child: const CredentialsPage(),
-          ),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const CredentialsPage()),
       );
 
   static Widget _workspaceAt(List<Folder> trail) => BlocProvider(
