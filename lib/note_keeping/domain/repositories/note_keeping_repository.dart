@@ -2,34 +2,71 @@ import '../../../foundation/result.dart';
 import '../entities/folder.dart';
 import '../entities/note.dart';
 
-/// # Why this is a promise rather than a thing
+/// Reading and writing the workspace tree.
 ///
-/// This file describes everything the app needs a notebook to be able to do,
-/// and says nothing at all about how. There is no mention of files, of
-/// databases, of encoding.
-///
-/// That silence is the point. The screens and use cases are written against
-/// this promise, so the storage underneath can be swapped — to a cloud, to a
-/// real database, to a fake one used in tests — without a single line above
-/// this file changing.
+/// Every method that takes a location takes it as a nullable id, where `null`
+/// means home. That is the whole of the nesting rule: there is no separate
+/// "list the root" call to forget to keep in step with the nested one.
 abstract interface class NoteKeepingRepository {
-  /// Every shelf on the home index, each already knowing how full it is.
-  Future<Result<List<Folder>>> loadFolders();
+  Future<Result<List<Folder>>> loadFolders(String? parentId);
 
-  Future<Result<Folder>> createFolder(String name);
+  Future<Result<Folder>> createFolder({
+    required String? parentId,
+    required String name,
+  });
 
-  /// Buffers on one shelf, newest activity first.
-  Future<Result<List<Note>>> loadNotes(String folderId);
+  Future<Result<List<Note>>> loadNotes(String? folderId);
 
   Future<Result<Note>> createNote({
-    required String folderId,
+    required String? folderId,
     required String title,
   });
 
-  /// Persist edited text. Separated from [createNote] because saving happens
-  /// constantly while typing, and should stay as cheap as possible.
   Future<Result<Note>> saveNoteBody({
     required String noteId,
     required String body,
   });
+
+  /// Every buffer in the workspace, at any depth.
+  ///
+  /// Used to resolve `[[wiki links]]`, which name a buffer without saying
+  /// where it lives — the whole point being that a link does not have to know.
+  Future<Result<List<Note>>> loadAllNotes();
+
+  /// Counts everything inside [folderId], however deep.
+  ///
+  /// Read before a delete so the confirmation can say what will actually go.
+  Future<Result<FolderSubtree>> inspectFolder(String folderId);
+
+  Future<Result<void>> deleteNote(String noteId);
+
+  /// Deletes a folder and everything under it, returning the ids of the
+  /// buffers that were removed so their debris elsewhere can be cleared.
+  Future<Result<List<String>>> deleteFolder(String folderId);
+}
+
+/// What is inside a folder, counted recursively.
+class FolderSubtree {
+  const FolderSubtree({required this.folderCount, required this.bufferCount});
+
+  static const FolderSubtree empty =
+      FolderSubtree(folderCount: 0, bufferCount: 0);
+
+  final int folderCount;
+  final int bufferCount;
+
+  bool get isEmpty => folderCount == 0 && bufferCount == 0;
+
+  /// `2 FOLDERS AND 7 BUFFERS` — the phrase the confirmation is built from.
+  String get description {
+    final parts = <String>[
+      if (folderCount > 0)
+        '$folderCount FOLDER${folderCount == 1 ? '' : 'S'}',
+      if (bufferCount > 0)
+        '$bufferCount BUFFER${bufferCount == 1 ? '' : 'S'}',
+    ];
+    if (parts.isEmpty) return 'NOTHING';
+    if (parts.length == 1) return parts.single;
+    return parts.join(' AND ');
+  }
 }

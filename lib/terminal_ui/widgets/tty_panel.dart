@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 
 /// A bordered region with a fixed height and its own scrollbar.
 ///
@@ -33,8 +33,8 @@ class TtyPanel extends StatelessWidget {
         width: double.infinity,
         padding: padding,
         decoration: BoxDecoration(
-          color: GriotPalette.surface,
-          border: Border.all(color: borderColor ?? GriotPalette.rule),
+          color: context.scheme.surface,
+          border: Border.all(color: borderColor ?? context.scheme.rule),
         ),
         child: child,
       );

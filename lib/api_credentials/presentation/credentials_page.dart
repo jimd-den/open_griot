@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../terminal_ui/griot_palette.dart';
+import '../../terminal_ui/griot_scheme.dart';
 import '../../terminal_ui/griot_theme.dart';
 import '../../terminal_ui/griot_type.dart';
 import '../../terminal_ui/widgets/tty_button.dart';
@@ -77,7 +77,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
                         TtySectionLabel(
                           label: 'OPENROUTER CREDENTIAL',
                           actionLabel: 'BACK',
-                          actionColor: GriotPalette.inkDim,
+                          actionColor: context.scheme.inkDim,
                           onAction: () => Navigator.of(context).pop(),
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
@@ -90,7 +90,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
                             // Hidden by default: the key is worth money, and
                             // this screen may well be opened in public.
                             obscure: true,
-                            style: GriotType.command,
+                            style: GriotType.command(context),
                           ),
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
@@ -100,7 +100,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
                           child: TtyField(
                             controller: _modelId,
                             hint: 'google/gemini-2.0-flash-001',
-                            style: GriotType.command,
+                            style: GriotType.command(context),
                           ),
                         ),
                         const SizedBox(height: GriotTheme.gapTight),
@@ -109,14 +109,14 @@ class _CredentialsPageState extends State<CredentialsPage> {
                           // OpenRouter's catalogue changes weekly and a list
                           // baked into the app would be wrong within a month.
                           'ANY MODEL ID FROM OPENROUTER.AI/MODELS',
-                          style: GriotType.sectionLabel
-                              .copyWith(color: GriotPalette.inkFaint),
+                          style: GriotType.sectionLabel(context)
+                              .copyWith(color: context.scheme.inkFaint),
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
 
                         TtyButton(
                           label: '› SAVE CREDENTIAL',
-                          accent: GriotPalette.programmable,
+                          accent: context.scheme.programmable,
                           onPressed: () =>
                               context.read<CredentialsCubit>().save(
                                     apiKey: _apiKey.text,
@@ -129,8 +129,8 @@ class _CredentialsPageState extends State<CredentialsPage> {
                           Text(
                             '!! ${state.failure!.code}: '
                             '${state.failure!.message}',
-                            style: GriotType.command
-                                .copyWith(color: GriotPalette.danger),
+                            style: GriotType.command(context)
+                                .copyWith(color: context.scheme.danger),
                           ),
                         ],
 
@@ -138,8 +138,8 @@ class _CredentialsPageState extends State<CredentialsPage> {
                         Text(
                           'THE KEY IS STORED ON THIS DEVICE ONLY AND IS SENT '
                           'NOWHERE EXCEPT TO OPENROUTER.',
-                          style: GriotType.sectionLabel
-                              .copyWith(color: GriotPalette.inkFaint, height: 2),
+                          style: GriotType.sectionLabel(context)
+                              .copyWith(color: context.scheme.inkFaint, height: 2),
                         ),
                       ],
                     ),
@@ -162,6 +162,6 @@ class _FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: GriotTheme.gapTight),
-        child: Text(text, style: GriotType.sectionLabel),
+        child: Text(text, style: GriotType.sectionLabel(context)),
       );
 }

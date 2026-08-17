@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 
 /// A text input stripped back to bare characters on a background.
@@ -47,7 +47,7 @@ class TtyField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effective = style ?? GriotType.buffer;
+    final effective = style ?? GriotType.buffer(context);
 
     return TextField(
       controller: controller,
@@ -59,7 +59,7 @@ class TtyField extends StatelessWidget {
       style: effective,
       cursorWidth: 7,
       cursorRadius: Radius.zero,
-      cursorColor: GriotPalette.danger,
+      cursorColor: context.scheme.danger,
       textAlignVertical: TextAlignVertical.top,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
@@ -70,7 +70,7 @@ class TtyField extends StatelessWidget {
         focusedBorder: InputBorder.none,
         contentPadding: EdgeInsets.zero,
         hintText: hint,
-        hintStyle: effective.copyWith(color: GriotPalette.inkFaint),
+        hintStyle: effective.copyWith(color: context.scheme.inkFaint),
       ),
     );
   }

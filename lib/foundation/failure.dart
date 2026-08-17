@@ -56,3 +56,13 @@ final class ParseFailure extends Failure {
   @override
   String get code => 'PARSE';
 }
+
+/// The other side took too long. Distinct from [NetworkFailure] because the
+/// user's options differ: a timeout is worth retrying as-is, a network error
+/// usually is not.
+final class TimeoutFailure extends Failure {
+  const TimeoutFailure(super.message);
+
+  @override
+  String get code => 'TIME';
+}

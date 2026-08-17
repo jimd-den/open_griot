@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 
 /// A one-pixel horizontal line.
 ///
@@ -19,6 +19,6 @@ class TtyRule extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: 1,
         width: double.infinity,
-        color: color ?? GriotPalette.rule,
+        color: color ?? context.scheme.rule,
       );
 }

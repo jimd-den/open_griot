@@ -10,6 +10,12 @@ import 'package:flutter/painting.dart';
 /// Naming colours after their *job* rather than their hue is what keeps that
 /// rule enforceable. A widget asking for `danger` cannot quietly drift into
 /// being decorative pink, and the day the accent changes, it changes once.
+///
+/// These particular values are GRIOT's original look — the "FAMICOM" scheme
+/// — and now serve a second purpose: they are [GriotScheme.famicom], the
+/// colours the app draws with for the one frame before a saved preference has
+/// been read from disk. See `griot_scheme.dart` for how a widget actually
+/// asks what colour something is at runtime.
 abstract final class GriotPalette {
   /// The void behind everything. Not quite pure black, so that panels sitting
   /// on top can still be distinguished by a hair of contrast.
@@ -42,4 +48,20 @@ abstract final class GriotPalette {
   /// The user's own territory: the pipe they assembled, the script they
   /// wrote. Purple appears only around things the user authored.
   static const Color programmable = Color(0xFF7B4FE0);
+
+  /// Semantic accents from the SRD palette. These name *meanings*, not hues:
+  /// a resolved link is green wherever it appears, an ensemble surface is
+  /// purple wherever it appears.
+
+  /// Resolved entity links and context pins.
+  static const Color resolved = Color(0xFF55EFC4);
+
+  /// Multi-agent surfaces — the thinktank and everything it produces.
+  static const Color ensemble = Color(0xFF9B59B6);
+
+  /// The user's own voice: queries, solo mainframe actions.
+  static const Color mainframe = Color(0xFFFF9F43);
+
+  /// Titles and highlights inside a document.
+  static const Color highlight = Color(0xFFFECA57);
 }

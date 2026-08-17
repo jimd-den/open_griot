@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../terminal_ui/griot_palette.dart';
+import '../../../../terminal_ui/griot_scheme.dart';
 import '../../../../terminal_ui/griot_type.dart';
 
 /// The title block: `01 / ARCHITECTURE`, then `GRIOT`, then the subtitle.
@@ -21,14 +21,14 @@ class WorkspaceMasthead extends StatelessWidget {
       children: [
         Text(
           '01 / ARCHITECTURE',
-          style: GriotType.sectionLabel.copyWith(color: GriotPalette.danger),
+          style: GriotType.sectionLabel(context).copyWith(color: context.scheme.danger),
         ),
         const SizedBox(height: 12),
-        Text('GRIOT', style: GriotType.display),
+        Text('GRIOT', style: GriotType.display(context)),
         const SizedBox(height: 10),
         Text(
           'PROGRAMMABLE UNIX WORKSPACE',
-          style: GriotType.sectionLabel,
+          style: GriotType.sectionLabel(context),
         ),
       ],
     );

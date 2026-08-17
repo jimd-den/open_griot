@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/griot_routes.dart';
-import '../../../terminal_ui/griot_palette.dart';
+import '../../../terminal_ui/griot_scheme.dart';
 import '../../../terminal_ui/griot_theme.dart';
 import '../../../terminal_ui/griot_type.dart';
 import '../../../terminal_ui/widgets/tty_button.dart';
@@ -13,7 +13,9 @@ import '../../../terminal_ui/widgets/tty_status_bar.dart';
 import '../../../terminal_ui/widgets/tty_tab_bar.dart';
 import 'pipeline_bloc.dart';
 import 'widgets/atom_list.dart';
+import '../../../note_keeping/domain/entities/note.dart';
 import 'widgets/conduit_rack.dart';
+import 'widgets/link_bar.dart';
 import 'widgets/stdout_monitor.dart';
 
 /// The workbench: write a buffer, pipe it through a model, read the atoms.
@@ -114,13 +116,24 @@ class _PipelinePageState extends State<PipelinePage> {
                         ),
                         const SizedBox(height: GriotTheme.gapWide),
 
-                        if (state.stageIndex == 0)
+                        if (state.stageIndex == 0) ...[
                           _SourceStage(
                             controller: _source,
                             title: state.note.title,
                             failure: state.failure?.message.toUpperCase(),
-                          )
-                        else
+                          ),
+                          if (state.links.isNotEmpty) ...[
+                            const SizedBox(height: GriotTheme.gapWide),
+                            LinkBar(
+                              links: state.links,
+                              onFollow: (targetId) =>
+                                  _follow(context, targetId),
+                              onCreate: (label) => _create(context, label),
+                            ),
+                          ],
+                          const SizedBox(height: GriotTheme.gapWide),
+                          _StoryForgeRow(note: state.note),
+                        ] else
                           _PipeStage(state: state),
                       ],
                     ),
@@ -142,6 +155,50 @@ class _PipelinePageState extends State<PipelinePage> {
 /// Leaving is not one of the stages, so it does not belong among them. Given
 /// its own line above, it reads as an exit from the whole workbench — the
 /// same way `cd ..` is not a step in whatever you were doing.
+/// Opens the buffer this link points at, in place of the current one.
+///
+/// Replaces rather than stacks: following a chain of five links and then
+/// tapping back five times to leave is worse than landing where you came from.
+Future<void> _follow(BuildContext context, String targetId) async {
+  final bloc = context.read<PipelineBloc>();
+  final resolved = await bloc.followLink(targetId);
+  if (resolved == null || !context.mounted) return;
+
+  await Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      builder: (_) => GriotRoutes.bufferEditor(resolved),
+    ),
+  );
+}
+
+/// A link that resolves to nothing is an intention. Following it makes the
+/// buffer it named, in the same folder as the one linking to it.
+Future<void> _create(BuildContext context, String label) async {
+  final bloc = context.read<PipelineBloc>();
+  final created = await bloc.createLinkedBuffer(label);
+  if (created == null || !context.mounted) return;
+
+  await Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      builder: (_) => GriotRoutes.bufferEditor(created),
+    ),
+  );
+}
+
+/// The way into the story forge.
+class _StoryForgeRow extends StatelessWidget {
+  const _StoryForgeRow({required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) => TtyButton(
+        label: 'OPEN AS STORY →',
+        accent: context.scheme.danger,
+        onPressed: () => GriotRoutes.openStoryForge(context, note: note),
+      );
+}
+
 class _BackRow extends StatelessWidget {
   const _BackRow();
 
@@ -149,7 +206,7 @@ class _BackRow extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: () => Navigator.of(context).pop(),
         behavior: HitTestBehavior.opaque,
-        child: Text('‹ BACK', style: GriotType.sectionLabel),
+        child: Text('‹ BACK', style: GriotType.sectionLabel(context)),
       );
 }
 
@@ -184,7 +241,7 @@ class _SourceStage extends StatelessWidget {
         const SizedBox(height: GriotTheme.gapTight),
         Text(
           title.toUpperCase(),
-          style: GriotType.entry.copyWith(color: GriotPalette.inkDim),
+          style: GriotType.entry(context).copyWith(color: context.scheme.inkDim),
         ),
         const SizedBox(height: GriotTheme.gapTight),
 
@@ -203,10 +260,10 @@ class _SourceStage extends StatelessWidget {
         const SizedBox(height: GriotTheme.gapTight),
         Text(
           failure ?? 'AUTOSAVES A MOMENT AFTER YOU STOP TYPING',
-          style: GriotType.sectionLabel.copyWith(
+          style: GriotType.sectionLabel(context).copyWith(
             color: failure == null
-                ? GriotPalette.inkFaint
-                : GriotPalette.danger,
+                ? context.scheme.inkFaint
+                : context.scheme.danger,
           ),
         ),
       ],
@@ -252,7 +309,7 @@ class _PipeStage extends StatelessWidget {
           const SizedBox(height: GriotTheme.gapTight),
           Text(
             'NO API KEY. TAP [SWAP API] TO ADD ONE.',
-            style: GriotType.sectionLabel.copyWith(color: GriotPalette.danger),
+            style: GriotType.sectionLabel(context).copyWith(color: context.scheme.danger),
           ),
         ],
 

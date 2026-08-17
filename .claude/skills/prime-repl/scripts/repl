@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Lifecycle wrapper around daemon.py / client.py, so the rest of the skill
+# never has to hand-write socket paths or remember whether the daemon is
+# already up.
+#
+# Usage:
+#   repl ensure               # idempotent: start the daemon if not running, print its socket path
+#   repl exec '<code>'        # run code in the persistent namespace
+#   repl exec @file.py        # same, code read from a file
+#   repl vars                 # list resident variables without printing their values
+#   repl reset                # clear the namespace, keep the daemon running
+#   repl stop                 # shut the daemon down cleanly
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# A short, fixed location. Unix domain socket paths have a kernel-imposed
+# limit around 108 bytes, which a project's own (often long) working
+# directory can blow straight through — this lives outside it on purpose.
+STATE_DIR="/tmp/prime-repl"
+mkdir -p "$STATE_DIR"
+
+# One daemon per real working directory, not one global daemon: two
+# unrelated projects should never see each other's variables. The tag is
+# short and stable for a given directory without needing anything from the
+# environment that might not be set.
+TAG="$(pwd | cksum | cut -d' ' -f1)"
+SOCK="$STATE_DIR/$TAG.sock"
+
+is_alive() {
+  python3 "$SCRIPT_DIR/client.py" "$SOCK" ping >/dev/null 2>&1
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  ensure)
+    if ! is_alive; then
+      rm -f "$SOCK"
+      # nohup + disown: the daemon must outlive not just this script but the
+      # whole shell invocation that launched it, since the next call to
+      # `repl exec` may come from a completely separate tool call.
+      nohup python3 "$SCRIPT_DIR/daemon.py" --socket "$SOCK" \
+        >"$STATE_DIR/$TAG.log" 2>&1 &
+      disown
+      for _ in $(seq 1 20); do
+        is_alive && break
+        sleep 0.1
+      done
+      is_alive || { echo "prime-repl: daemon failed to start; see $STATE_DIR/$TAG.log" >&2; exit 1; }
+    fi
+    echo "$SOCK"
+    ;;
+  exec)
+    is_alive || { echo "prime-repl: not running; run 'repl ensure' first" >&2; exit 1; }
+    python3 "$SCRIPT_DIR/client.py" "$SOCK" exec "${1:-}"
+    ;;
+  vars|reset)
+    is_alive || { echo "prime-repl: not running; run 'repl ensure' first" >&2; exit 1; }
+    python3 "$SCRIPT_DIR/client.py" "$SOCK" "$cmd"
+    ;;
+  stop)
+    if is_alive; then
+      python3 "$SCRIPT_DIR/client.py" "$SOCK" shutdown >/dev/null 2>&1 || true
+    fi
+    rm -f "$SOCK"
+    ;;
+  *)
+    echo "usage: repl {ensure|exec|vars|reset|stop}" >&2
+    exit 2
+    ;;
+esac

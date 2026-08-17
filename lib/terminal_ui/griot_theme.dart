@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'griot_palette.dart';
+import 'griot_scheme.dart';
 
 /// # Why this file exists
 ///
@@ -12,12 +12,17 @@ import 'griot_palette.dart';
 /// centrally, is what stops every individual widget from having to remember
 /// to look severe.
 abstract final class GriotTheme {
-  static ThemeData build() {
+  /// Builds Flutter's [ThemeData] around whichever [GriotScheme] is
+  /// currently chosen. This function is the one seam where a scheme stops
+  /// being nine colours in a settings screen and becomes the thing every
+  /// widget in the tree actually draws with — by riding along inside
+  /// [ThemeData.extensions], where [GriotScheme.of] later finds it.
+  static ThemeData build(GriotScheme scheme) {
     final base = ThemeData.dark(useMaterial3: true);
 
     return base.copyWith(
-      scaffoldBackgroundColor: GriotPalette.screen,
-      canvasColor: GriotPalette.screen,
+      scaffoldBackgroundColor: scheme.screen,
+      canvasColor: scheme.screen,
 
       // No ripple, no highlight, no hover glow. A hardware button either is
       // pressed or is not; it does not animate its feelings about it.
@@ -27,18 +32,18 @@ abstract final class GriotTheme {
       hoverColor: Colors.transparent,
 
       colorScheme: base.colorScheme.copyWith(
-        surface: GriotPalette.surface,
-        primary: GriotPalette.ink,
-        secondary: GriotPalette.programmable,
-        error: GriotPalette.danger,
+        surface: scheme.surface,
+        primary: scheme.ink,
+        secondary: scheme.programmable,
+        error: scheme.danger,
       ),
 
-      textSelectionTheme: const TextSelectionThemeData(
+      textSelectionTheme: TextSelectionThemeData(
         // The caret is red because it is the one live, moving thing on an
         // otherwise frozen screen.
-        cursorColor: GriotPalette.danger,
-        selectionColor: Color(0x337B4FE0),
-        selectionHandleColor: GriotPalette.programmable,
+        cursorColor: scheme.danger,
+        selectionColor: scheme.programmable.withValues(alpha: 0.2),
+        selectionHandleColor: scheme.programmable,
       ),
 
       // Scrollbars stay permanently visible. On a page of undifferentiated
@@ -47,12 +52,16 @@ abstract final class GriotTheme {
         thumbVisibility: WidgetStateProperty.all(true),
         thickness: WidgetStateProperty.all(6),
         radius: Radius.zero,
-        thumbColor: WidgetStateProperty.all(GriotPalette.inkFaint),
-        trackColor: WidgetStateProperty.all(GriotPalette.rule),
+        thumbColor: WidgetStateProperty.all(scheme.inkFaint),
+        trackColor: WidgetStateProperty.all(scheme.rule),
       ),
 
       textTheme: base.textTheme.apply(fontFamily: 'monospace'),
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'monospace'),
+
+      // This is the one line that makes `context.scheme` work anywhere below
+      // this theme in the tree.
+      extensions: [scheme],
     );
   }
 

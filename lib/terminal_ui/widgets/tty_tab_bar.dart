@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 
 /// The numbered stage selector: `01:SOURCE  02:API PIPE  03:SCHEME`.
@@ -32,7 +32,7 @@ class TtyTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(border: Border.all(color: GriotPalette.rule)),
+      decoration: BoxDecoration(border: Border.all(color: context.scheme.rule)),
       child: Row(
         children: List<Widget>.generate(labels.length, (index) {
           final selected = index == selectedIndex;
@@ -47,16 +47,16 @@ class TtyTabBar extends StatelessWidget {
                 // The selected stage inverts to white-on-black. Inversion is
                 // the strongest signal available on a monochrome screen, and
                 // it costs no extra colour.
-                color: selected ? GriotPalette.inkBright : null,
+                color: selected ? context.scheme.inkBright : null,
                 alignment: Alignment.center,
                 child: Text(
                   labels[index],
-                  style: GriotType.status.copyWith(
+                  style: GriotType.status(context).copyWith(
                     color: selected
-                        ? GriotPalette.screen
+                        ? context.scheme.screen
                         : enabled
-                            ? GriotPalette.inkDim
-                            : GriotPalette.inkFaint,
+                            ? context.scheme.inkDim
+                            : context.scheme.inkFaint,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),

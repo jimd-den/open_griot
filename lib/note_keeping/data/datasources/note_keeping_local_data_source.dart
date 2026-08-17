@@ -5,21 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/folder_model.dart';
 import '../models/note_model.dart';
 
-/// # Why this file is allowed to be boring
-///
-/// This is the only place in the app that touches the device's storage. It
-/// reads two lists, writes two lists, and holds no opinions about what any of
-/// it means.
-///
-/// Concentrating all the mechanical work here is what leaves every other file
-/// free to be about ideas. If the notebook ever moves to a real database, one
-/// file is rewritten and nothing else notices.
-///
-/// It throws on failure rather than returning a [Result]; translating those
-/// throws into the app's shared vocabulary is the repository's job, one layer
-/// up. Each layer speaks its own natural language, and the seams do the
-/// interpreting.
 abstract interface class NoteKeepingLocalDataSource {
+  /// Brings storage written by an older build up to the current shape.
+  ///
+  /// Safe to call repeatedly — it is a no-op once storage is current.
+  Future<void> migrate();
+
   Future<List<FolderModel>> readFolders();
   Future<void> writeFolders(List<FolderModel> folders);
   Future<List<NoteModel>> readNotes();
@@ -31,21 +22,45 @@ class SharedPrefsNoteKeepingDataSource implements NoteKeepingLocalDataSource {
 
   final SharedPreferences _prefs;
 
-  // Namespaced keys. The device's storage is shared with every other part of
-  // the app, so a prefix keeps these two lists from colliding with anything
-  // added later.
   static const String _foldersKey = 'griot.note_keeping.folders';
   static const String _notesKey = 'griot.note_keeping.notes';
+  static const String _schemaKey = 'griot.note_keeping.schema';
 
-  /// Reads one key and hands back its rows, treating "never written" and
-  /// "written but empty" as the same thing — an empty notebook.
+  /// 1 — flat folders, every buffer inside one.
+  /// 2 — folders nest, and both folders and buffers may sit at home.
+  static const int currentSchema = 2;
+
+  /// # Why this exists when the decoders already tolerate missing fields
+  ///
+  /// [FolderModel.fromJson] reads an absent `parentId` as null, so a v1 row
+  /// would in fact load correctly without any of this. What it would not do is
+  /// *say* which shape it is in — and the next schema change would then have
+  /// to guess, by sniffing for fields, what this build could simply have
+  /// written down.
+  ///
+  /// So the rows are rewritten once in the current shape and stamped. The
+  /// migration is cheap because it is the only one; keeping it cheap is the
+  /// reason to record the version now rather than after it stops being.
+  @override
+  Future<void> migrate() async {
+    final found = _prefs.getInt(_schemaKey) ?? 1;
+    if (found >= currentSchema) return;
+
+    // v1 → v2: rows gain an explicit parentId, and every existing folder and
+    // buffer keeps exactly the place it already had. Nothing moves.
+    final folders = _readRows(_foldersKey).map(FolderModel.fromJson).toList();
+    final notes = _readRows(_notesKey).map(NoteModel.fromJson).toList();
+
+    await writeFolders(folders);
+    await writeNotes(notes);
+    await _prefs.setInt(_schemaKey, currentSchema);
+  }
+
   List<Map<String, dynamic>> _readRows(String key) {
     final raw = _prefs.getString(key);
     if (raw == null || raw.isEmpty) return const [];
-
     final decoded = jsonDecode(raw);
     if (decoded is! List) return const [];
-
     return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
   }
 

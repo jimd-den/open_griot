@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../griot_palette.dart';
+import '../griot_scheme.dart';
 import '../griot_type.dart';
 
 /// A small heading such as `NOTE SOURCE BUFFER`, optionally with an action
@@ -32,7 +32,7 @@ class TtySectionLabel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(child: Text(label, style: GriotType.sectionLabel)),
+        Expanded(child: Text(label, style: GriotType.sectionLabel(context))),
         if (actionLabel != null)
           GestureDetector(
             onTap: onAction,
@@ -41,8 +41,8 @@ class TtySectionLabel extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Text(
               '[$actionLabel]',
-              style: GriotType.sectionLabel.copyWith(
-                color: actionColor ?? GriotPalette.danger,
+              style: GriotType.sectionLabel(context).copyWith(
+                color: actionColor ?? context.scheme.danger,
               ),
             ),
           ),

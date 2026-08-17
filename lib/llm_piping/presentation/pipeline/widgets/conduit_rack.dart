@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../../terminal_ui/griot_palette.dart';
+import '../../../../terminal_ui/griot_scheme.dart';
 import '../../../../terminal_ui/griot_type.dart';
 import '../../../domain/entities/pipe_spec.dart';
 
@@ -34,12 +34,12 @@ class ConduitRack extends StatelessWidget {
             // Only the middle stage is highlighted: it is the one that costs
             // money, takes time and can fail. The source and the sink are
             // local and certain.
-            accent: i == 1 ? GriotPalette.ink : GriotPalette.inkDim,
+            accent: i == 1 ? context.scheme.ink : context.scheme.inkDim,
           ),
           if (i < tokens.length - 1)
             Text(
               '|',
-              style: GriotType.command.copyWith(color: GriotPalette.danger),
+              style: GriotType.command(context).copyWith(color: context.scheme.danger),
             ),
         ],
       ],
@@ -57,9 +57,9 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: GriotPalette.surface,
-          border: Border.all(color: GriotPalette.rule),
+          color: context.scheme.surface,
+          border: Border.all(color: context.scheme.rule),
         ),
-        child: Text(token, style: GriotType.command.copyWith(color: accent)),
+        child: Text(token, style: GriotType.command(context).copyWith(color: accent)),
       );
 }

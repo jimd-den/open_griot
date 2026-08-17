@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 /// # Why this file only moves bytes
@@ -14,11 +16,18 @@ abstract interface class OpenRouterRemoteDataSource {
   ///
   /// Throws [DioException] on any transport or server problem; the repository
   /// above translates those into the app's shared vocabulary.
+  ///
+  /// [abort] is GRIOT's SIGPIPE. When it completes, the request in flight is
+  /// abandoned upstream rather than left to finish into a screen nobody is
+  /// reading. It is a plain `Future` on purpose: cancellation is a concept the
+  /// domain owns, and the fact that Dio spells it `CancelToken` should not
+  /// reach past this file.
   Future<String> complete({
     required String apiKey,
     required String modelId,
     required String systemPrompt,
     required String userPrompt,
+    Future<void>? abort,
   });
 }
 
@@ -35,9 +44,19 @@ class DioOpenRouterDataSource implements OpenRouterRemoteDataSource {
     required String modelId,
     required String systemPrompt,
     required String userPrompt,
+    Future<void>? abort,
   }) async {
+    final cancel = CancelToken();
+    unawaited(
+      abort?.then((_) {
+        if (!cancel.isCancelled) cancel.cancel('SIGPIPE');
+      }) ??
+          Future<void>.value(),
+    );
+
     final response = await _dio.post<Map<String, dynamic>>(
       endpoint,
+      cancelToken: cancel,
       options: Options(
         headers: {
           'Authorization': 'Bearer $apiKey',
